@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ciudad Neón: Laboratorio de Física — Combate Tipo Roblox</title>
+  <style>
+    :root {
+      --bg-dark: #070b1a;
+      --panel-bg: rgba(12, 19, 42, 0.92);
+      --panel-border: rgba(114, 214, 255, 0.28);
+      --neon-cyan: #38e8ff;
+      --neon-blue: #3b82f6;
+      --neon-amber: #fbbf24;
+      --neon-rose: #fb7185;
+      --neon-emerald: #34d399;
+      --neon-purple: #a855f7;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 20%, #15234d 0%, #090e22 65%, #050814 100%);
+    }
+
+    canvas#gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .badge-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 9px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      min-width: 120px;
+    }
+
+    .badge-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .badge-value {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-top: 2px;
+    }
+
+    .badge-value.cyan { color: var(--neon-cyan); }
+    .badge-value.amber { color: var(--neon-amber); }
+    .badge-value.emerald { color: var(--neon-emerald); }
+
+    .hp-box {
+      min-width: 195px;
+    }
+
+    .hp-bar-outer {
+      width: 100%;
+      height: 11px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .hp-bar-inner {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #10b981, #38e8ff);
+      border-radius: 999px;
+      transition: width 0.16s ease, background 0.2s ease;
+    }
+
+    .hud-btn {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .hud-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--neon-cyan);
+      background: rgba(22, 35, 74, 0.96);
+    }
+
+    .hud-btn.accent {
+      border-color: rgba(56, 232, 255, 0.55);
+      color: var(--neon-cyan);
+    }
+
+    .boss-banner {
+      position: absolute;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(520px, 92vw);
+      background: rgba(28, 10, 26, 0.92);
+      border: 1px solid rgba(251, 113, 133, 0.65);
+      border-radius: 16px;
+      padding: 10px 16px;
+      box-shadow: 0 12px 30px rgba(244, 63, 94, 0.25);
+      z-index: 11;
+      display: none;
+    }
+
+    .boss-banner.active {
+      display: block;
+    }
+
+    .boss-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fda4af;
+      letter-spacing: 0.03em;
+    }
+
+    .boss-bar-outer {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+      border: 1px solid rgba(251, 113, 133, 0.4);
+    }
+
+    .boss-bar-inner {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #f43f5e, #fb923c, #facc15);
+      transition: width 0.14s ease;
+    }
+
+    .toast-banner {
+      position: absolute;
+      top: 148px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 232, 255, 0.5);
+      color: #e0f2fe;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 12;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+    }
+
+    .touch-controls {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .touch-pad {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: rgba(15, 25, 56, 0.85);
+      border: 1px solid rgba(114, 214, 255, 0.4);
+      color: var(--text-main);
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .touch-btn:active {
+      transform: scale(0.95);
+      background: rgba(56, 232, 255, 0.25);
+    }
+
+    @media (hover: none) and (pointer: coarse), (max-width: 820px) {
+      .touch-controls {
+        display: flex;
+      }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 18, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(740px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #101b3d 0%, #0a1127 100%);
+      border: 1px solid rgba(114, 214, 255, 0.35);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-tag {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: rgba(56, 232, 255, 0.14);
+      color: var(--neon-cyan);
+      border: 1px solid rgba(56, 232, 255, 0.35);
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      margin: 0 0 8px 0;
+      font-size: 23px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .modal-sub {
+      margin: 0 0 16px 0;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .question-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .question-text {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.45;
+      margin: 0 0 8px 0;
+    }
+
+    .selection-rule {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--neon-amber);
+      margin-bottom: 12px;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(15, 25, 58, 0.85);
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .option-item:hover {
+      border-color: rgba(56, 232, 255, 0.65);
+      background: rgba(24, 40, 88, 0.95);
+    }
+
+    .option-item.selected {
+      border-color: var(--neon-cyan);
+      background: rgba(14, 116, 144, 0.34);
+      box-shadow: 0 0 0 1px rgba(56, 232, 255, 0.35);
+    }
+
+    .option-item.correct-opt {
+      border-color: var(--neon-emerald);
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    .option-item.wrong-opt {
+      border-color: var(--neon-rose);
+      background: rgba(244, 63, 94, 0.2);
+    }
+
+    .option-check {
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      border-radius: 7px;
+      border: 2px solid rgba(148, 163, 184, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      margin-top: 1px;
+      color: #061024;
+    }
+
+    .option-item.selected .option-check {
+      background: var(--neon-cyan);
+      border-color: var(--neon-cyan);
+    }
+
+    .option-label {
+      font-size: 14px;
+      line-height: 1.42;
+      color: var(--text-main);
+    }
+
+    .feedback-box {
+      display: none;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 232, 255, 0.35);
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    .feedback-box.visible {
+      display: block;
+    }
+
+    .score-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 12.5px;
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--neon-amber);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      margin-bottom: 8px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .summary-stat {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .summary-stat .k {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .summary-stat .v {
+      font-size: 22px;
+      font-weight: 900;
+      margin-top: 4px;
+      color: var(--neon-cyan);
+    }
+
+    .formula-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .formula-table th, .formula-table td {
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    .formula-table th {
+      background: rgba(56, 232, 255, 0.12);
+      color: var(--neon-cyan);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud-top">
+      <div class="hud-group">
+        <div class="badge-card">
+          <span class="badge-label">Nivel Actual</span>
+          <span class="badge-value cyan" id="hudLevel">Nivel 1 de 2</span>
+        </div>
+        <div class="badge-card hp-box">
+          <span class="badge-label">Salud del Héroe</span>
+          <div class="hp-bar-outer">
+            <div class="hp-bar-inner" id="hudHpBar"></div>
+          </div>
+        </div>
+        <div class="badge-card">
+          <span class="badge-label">Enemigos Restantes</span>
+          <span class="badge-value" id="hudEnemies">0</span>
+        </div>
+        <div class="badge-card">
+          <span class="badge-label">Valoración Teórica</span>
+          <span class="badge-value amber" id="hudScore">0.0 / 10.0 pts</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="hud-btn accent" id="btnFórmulas">Fórmulas PDF</button>
+        <button class="hud-btn" id="btnRestart">Reiniciar</button>
+      </div>
+    </div>
+
+    <div class="boss-banner" id="bossBanner">
+      <div class="boss-header">
+        <span id="bossName">JEFE DE NIVEL</span>
+        <span id="bossHpText">100%</span>
+      </div>
+      <div class="boss-bar-outer">
+        <div class="boss-bar-inner" id="bossHpBar"></div>
+      </div>
+    </div>
+
+    <div class="toast-banner" id="toastBanner"></div>
+
+    <div class="touch-controls">
+      <div class="touch-pad">
+        <button class="touch-btn" id="touchLeft" aria-label="Izquierda">◀</button>
+        <button class="touch-btn" id="touchRight" aria-label="Derecha">▶</button>
+      </div>
+      <div class="touch-pad">
+        <button class="touch-btn" id="touchJump" aria-label="Saltar">⤒</button>
+        <button class="touch-btn" id="touchAttack" aria-label="Atacar">⚔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Inicio -->
+  <div class="modal-backdrop open" id="startModal">
+    <div class="modal-card">
+      <span class="modal-tag">Física • 3.º de Bachillerato • Combate Urbano</span>
+      <h1 class="modal-title">Ciudad Neón: Laboratorio de Física</h1>
+      <p class="modal-sub">
+        Avanza por la ciudad nocturna tipo Roblox, enfréntate a escuadrones de soldados, derrota al <strong>Soldado Jefe</strong> al final de cada nivel y responde preguntas teóricas de <strong>selección múltiple</strong> (5 puntos por pregunta, 10 puntos en total) basadas en tu clase de Termometría y Dilatación Lineal.
+      </p>
+      <div class="summary-grid">
+        <div class="summary-stat">
+          <div class="k">Controles PC</div>
+          <div class="v" style="font-size:14px;">A/D o ◀/▶ Mover · W/Espacio Saltar · J/Clic Atacar</div>
+        </div>
+        <div class="summary-stat">
+          <div class="k">Mecánica de Jefes</div>
+          <div class="v" style="font-size:14px;">Nivel 1: Comandante Térmico · Nivel 2: Supremo Dilatador</div>
+        </div>
+        <div class="summary-stat">
+          <div class="k">Evaluación Teórica</div>
+          <div class="v" style="font-size:14px;">2 Preguntas (5 pts c/u) · Marca y desmarca opciones</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btnStartGame">Iniciar Combate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Pregunta Teórica -->
+  <div class="modal-backdrop" id="questionModal">
+    <div class="modal-card">
+      <span class="modal-tag" id="qBadge">Pregunta Teórica • Nivel 1 • Vale 5 Puntos</span>
+      <h2 class="modal-title" id="qTitle">Evaluación Teórica de Física</h2>
+      <p class="modal-sub" id="qSubtitle">Selecciona y deselecciona libremente las afirmaciones correctas según el documento de clase.</p>
+
+      <div class="question-box">
+        <p class="question-text" id="qPrompt"></p>
+        <div class="selection-rule" id="qRule"></div>
+        <div class="options-list" id="qOptions"></div>
+        <div class="feedback-box" id="qFeedback"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-primary" id="btnSubmitAnswer">Confirmar Respuesta (5 pts)</button>
+        <button class="btn-primary" id="btnNextStage" style="display:none;">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Final de Resultados -->
+  <div class="modal-backdrop" id="finalModal">
+    <div class="modal-card">
+      <span class="modal-tag">Reporte Final de Valoración</span>
+      <h2 class="modal-title" id="finalTitle">¡Misión Completada!</h2>
+      <p class="modal-sub" id="finalSubtitle">Resumen de tu desempeño en combate y valoración teórica sobre 10 puntos.</p>
+
+      <div class="summary-grid">
+        <div class="summary-stat">
+          <div class="k">Pregunta 1 (Nivel 1)</div>
+          <div class="v" id="finalQ1">0.0 / 5.0</div>
+        </div>
+        <div class="summary-stat">
+          <div class="k">Pregunta 2 (Nivel 2)</div>
+          <div class="v" id="finalQ2">0.0 / 5.0</div>
+        </div>
+        <div class="summary-stat">
+          <div class="k">Puntuación Total</div>
+          <div class="v" id="finalTotal">0.0 / 10.0</div>
+        </div>
+      </div>
+
+      <div class="question-box" id="finalBreakdown"></div>
+
+      <div class="modal-actions">
+        <button class="btn-primary" id="btnPlayAgain">Jugar de Nuevo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Consulta Rápida de Fórmulas -->
+  <div class="modal-backdrop" id="formulasModal">
+    <div class="modal-card">
+      <span class="modal-tag">Guía de Referencia • Unidad 5: Termodinámica</span>
+      <h2 class="modal-title">Termometría y Dilatación Lineal (Teoría)</h2>
+      <p class="modal-sub">Resumen teórico clave de la clase de 3.º de Bachillerato.</p>
+      <table class="formula-table">
+        <thead>
+          <tr>
+            <th>Concepto / Escala</th>
+            <th>Idea Teórica Clave</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Temperatura vs. Calor</strong></td>
+            <td>La temperatura mide la energía cinética promedio de las moléculas; el calor es la energía térmica en tránsito entre cuerpos a distinta temperatura.</td>
+          </tr>
+          <tr>
+            <td><strong>Celsius (°C) y Kelvin (K)</strong></td>
+            <td>En °C el agua congela a 0 °C y hierve a 100 °C. Kelvin es escala absoluta; K = °C + 273,15 y el cero absoluto equivale a −273,15 °C.</td>
+          </tr>
+          <tr>
+            <td><strong>Fahrenheit (°F)</strong></td>
+            <td>El agua congela a 32 °F y hierve a 212 °F; °F = (9/5)·°C + 32.</td>
+          </tr>
+          <tr>
+            <td><strong>Dilatación Lineal</strong></td>
+            <td>ΔL = α · Lo · ΔT y L = Lo · (1 + α · ΔT). Mayor α implica mayor variación de longitud para igual Lo y ΔT.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btnCloseFormulas">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        level: 1,
+        points: 5,
+        title: "Pregunta Teórica del Nivel 1 — Termometría y Calor",
+        prompt: "De acuerdo con la clase de Termometría, selecciona las 3 afirmaciones teóricas correctas sobre temperatura, calor y escalas termométricas:",
+        rule: "Selecciona exactamente 3 opciones (puedes marcar y desmarcar antes de confirmar). Valor: 5 puntos.",
+        requiredCount: 3,
+        options: [
+          {
+            id: "A",
+            text: "La temperatura es la medida del nivel de energía cinética promedio (agitación) de las moléculas de un cuerpo.",
+            correct: true
+          },
+          {
+            id: "B",
+            text: "El calor es la energía térmica en tránsito que pasa de un cuerpo caliente a uno frío y puede producir cambios de estado o dimensión.",
+            correct: true
+          },
+          {
+            id: "C",
+            text: "La escala Kelvin es la escala absoluta usada en ciencia y su cero absoluto equivale a −273,15 °C.",
+            correct: true
+          },
+          {
+            id: "D",
+            text: "En la escala Celsius el agua se congela a 32 °C y hierve a 212 °C.",
+            correct: false
+          }
+        ],
+        explanation: "Las afirmaciones A, B y C son correctas: la temperatura refleja la energía cinética molecular promedio, el calor es energía térmica en tránsito y el cero absoluto (0 K) corresponde a −273,15 °C. En la escala Celsius el agua congela a 0 °C y hierve a 100 °C (32 °F y 212 °F corresponden a Fahrenheit)."
+      },
+      {
+        level: 2,
+        points: 5,
+        title: "Pregunta Teórica del Nivel 2 — Dilatación Lineal",
+        prompt: "En el Nivel 2 enfrentaste al Supremo Dilatador. Según la teoría de Dilatación Lineal del documento, selecciona las 2 afirmaciones teóricas correctas:",
+        rule: "Selecciona exactamente 2 opciones (puedes marcar y desmarcar antes de confirmar). Valor: 5 puntos.",
+        requiredCount: 2,
+        options: [
+          {
+            id: "A",
+            text: "La dilatación lineal predomina cuando destaca el largo de un cuerpo (como rieles, cables o varillas) y depende de α, Lo y ΔT.",
+            correct: true
+          },
+          {
+            id: "B",
+            text: "Entre dos materiales de igual longitud inicial y sometidos al mismo aumento de temperatura, el de mayor coeficiente α experimenta mayor variación de longitud.",
+            correct: true
+          },
+          {
+            id: "C",
+            text: "El coeficiente de dilatación lineal α es idéntico en todos los sólidos y no depende del tipo de material.",
+            correct: false
+          },
+          {
+            id: "D",
+            text: "Si la temperatura final es menor que la temperatura inicial (enfriamiento), ΔT es negativo y el sólido tiende a contraerse.",
+            correct: true
+          }
+        ],
+        explanation: "Las afirmaciones A, B y D son correctas: la dilatación lineal predomina en cuerpos alargados, un mayor α produce mayor alargamiento ante igual Lo y ΔT, y un descenso térmico genera ΔT negativo (contracción). Cada material tiene su propio coeficiente α."
+      }
+    ];
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const state = {
+      mode: "menu", // menu | playing | question | final
+      level: 1,
+      hp: 100,
+      maxHp: 100,
+      score: 0,
+      qScores: [0, 0],
+      qDetails: [null, null],
+      currentQuestionIndex: 0,
+      selectedOptionIds: new Set(),
+      answerConfirmed: false,
+      cameraX: 0,
+      worldWidth: 2700,
+      groundY: 470,
+      time: 0,
+      shake: 0,
+      bossSpawned: false,
+      bossDefeated: false,
+      levelTransitioning: false,
+      keys: { left: false, right: false, jump: false },
+      player: {
+        x: 110,
+        y: 410,
+        w: 36,
+        h: 54,
+        vx: 0,
+        vy: 0,
+        speed: 310,
+        jumpForce: -560,
+        onGround: false,
+        facing: 1,
+        attackTimer: 0,
+        attackCooldown: 0,
+        invulnTimer: 0,
+        walkCycle: 0
+      },
+      soldiers: [],
+      boss: null,
+      projectiles: [],
+      particles: [],
+      buildings: []
+    };
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      state.groundY = Math.max(360, Math.min(canvas.height - 115, 540));
+      if (state.player.y > state.groundY - state.player.h) {
+        state.player.y = state.groundY - state.player.h;
+      }
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function showToast(msg, duration = 2600) {
+      const el = document.getElementById("toastBanner");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.remove("show"), duration);
+    }
+
+    function generateCityBackdrop() {
+      state.buildings = [];
+      let x = -200;
+      const palette = ["#111c3a", "#152349", "#0e1832", "#1b2b59"];
+      const neonAccents = ["#38e8ff", "#a855f7", "#fb7185", "#34d399", "#fbbf24"];
+      let idx = 0;
+      while (x < state.worldWidth + 600) {
+        const w = 115 + ((idx * 47) % 95);
+        const h = 190 + ((idx * 73) % 210);
+        const accent = neonAccents[idx % neonAccents.length];
+        state.buildings.push({
+          x,
+          w,
+          h,
+          color: palette[idx % palette.length],
+          accent
+        });
+        x += w + 28;
+        idx++;
+      }
+    }
+
+    function setupLevel(lvl) {
+      state.level = lvl;
+      state.bossSpawned = false;
+      state.bossDefeated = false;
+      state.levelTransitioning = false;
+      state.boss = null;
+      state.projectiles = [];
+      state.particles = [];
+      state.cameraX = 0;
+
+      state.player.x = 120;
+      state.player.y = state.groundY - state.player.h;
+      state.player.vx = 0;
+      state.player.vy = 0;
+      state.player.onGround = true;
+      state.player.invulnTimer = 0.6;
+
+      if (lvl === 1) {
+        state.worldWidth = 2500;
+        state.maxHp = 100;
+        state.hp = Math.max(state.hp, 100);
+        state.soldiers = [
+          createSoldier(540, "patrulla", 40, 1.0),
+          createSoldier(920, "patrulla", 45, 1.0),
+          createSoldier(1340, "tirador", 55, 1.15),
+          createSoldier(1760, "patrulla", 55, 1.15)
+        ];
+        showToast("Nivel 1: Derrota a los soldados y prepárate para el Comandante Térmico");
+      } else {
+        state.worldWidth = 2850;
+        state.maxHp = 120;
+        state.hp = Math.min(state.maxHp, state.hp + 35);
+        state.soldiers = [
+          createSoldier(520, "patrulla", 55, 1.25),
+          createSoldier(880, "tirador", 65, 1.3),
+          createSoldier(1260, "patrulla", 65, 1.35),
+          createSoldier(1640, "tirador", 75, 1.4),
+          createSoldier(1980, "patrulla", 75, 1.45)
+        ];
+        showToast("Nivel 2: ¡Más difícil! Vence al escuadrón y al Supremo Dilatador");
+      }
+
+      document.getElementById("bossBanner").classList.remove("active");
+      generateCityBackdrop();
+      updateHUD();
+    }
+
+    function createSoldier(x, role, hp, speedMult) {
+      return {
+        x,
+        y: state.groundY - 52,
+        w: 36,
+        h: 52,
+        vx: 0,
+        vy: 0,
+        hp,
+        maxHp: hp,
+        role,
+        speed: 115 * speedMult,
+        facing: -1,
+        attackCooldown: 1.1,
+        hitFlash: 0,
+        walkCycle: Math.random() * 6
+      };
+    }
+
+    function spawnBoss() {
+      state.bossSpawned = true;
+      const isLvl1 = state.level === 1;
+      state.boss = {
+        name: isLvl1 ? "COMANDANTE TÉRMICO (JEFE NIVEL 1)" : "SUPREMO DILATADOR (JEFE NIVEL 2)",
+        x: state.cameraX + Math.min(canvas.width - 140, 760),
+        y: state.groundY - 78,
+        w: 54,
+        h: 78,
+        vx: 0,
+        vy: 0,
+        hp: isLvl1 ? 190 : 280,
+        maxHp: isLvl1 ? 190 : 280,
+        speed: isLvl1 ? 145 : 185,
+        facing: -1,
+        attackTimer: 1.2,
+        chargeTimer: 2.6,
+        hitFlash: 0,
+        color: isLvl1 ? "#f43f5e" : "#a855f7",
+        accent: isLvl1 ? "#fbbf24" : "#38e8ff"
+      };
+
+      document.getElementById("bossName").textContent = state.boss.name;
+      document.getElementById("bossBanner").classList.add("active");
+      updateBossHUD();
+      showToast(`¡Alerta! Apareció ${state.boss.name}`);
+    }
+
+    function updateBossHUD() {
+      if (!state.boss) return;
+      const pct = Math.max(0, (state.boss.hp / state.boss.maxHp) * 100);
+      document.getElementById("bossHpBar").style.width = `${pct}%`;
+      document.getElementById("bossHpText").textContent = `${Math.max(0, Math.ceil(state.boss.hp))} / ${state.boss.maxHp} HP`;
+    }
+
+    function updateHUD() {
+      document.getElementById("hudLevel").textContent = `Nivel ${state.level} de 2`;
+      const hpPct = Math.max(0, (state.hp / state.maxHp) * 100);
+      const hpBar = document.getElementById("hudHpBar");
+      hpBar.style.width = `${hpPct}%`;
+      hpBar.style.background = hpPct > 45
+        ? "linear-gradient(90deg, #10b981, #38e8ff)"
+        : hpPct > 22
+          ? "linear-gradient(90deg, #f59e0b, #fbbf24)"
+          : "linear-gradient(90deg, #ef4444, #fb7185)";
+
+      const aliveSoldiers = state.soldiers.filter(s => s.hp > 0).length;
+      const bossAlive = state.boss && state.boss.hp > 0 ? 1 : 0;
+      document.getElementById("hudEnemies").textContent = `${aliveSoldiers + bossAlive}`;
+      document.getElementById("hudScore").textContent = `${state.score.toFixed(1)} / 10.0 pts`;
+    }
+
+    function spawnParticles(x, y, color, count = 10, speed = 180) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const mag = speed * (0.4 + Math.random() * 0.8);
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * mag,
+          vy: Math.sin(angle) * mag - 60,
+          life: 0.45 + Math.random() * 0.25,
+          maxLife: 0.7,
+          color,
+          size: 3 + Math.random() * 3.5
+        });
+      }
+    }
+
+    function performPlayerAttack() {
+      if (state.mode !== "playing") return;
+      const p = state.player;
+      if (p.attackCooldown > 0) return;
+
+      p.attackTimer = 0.18;
+      p.attackCooldown = 0.34;
+      spawnParticles(p.x + p.w / 2 + p.facing * 26, p.y + p.h / 2, "#38e8ff", 7, 150);
+
+      const reach = 74;
+      const hitX = p.facing === 1 ? p.x + p.w : p.x - reach;
+      const hitY = p.y - 8;
+      const hitW = reach;
+      const hitH = p.h + 16;
+      const dmg = state.level === 1 ? 26 : 30;
+
+      for (const s of state.soldiers) {
+        if (s.hp <= 0) continue;
+        if (rectsOverlap(hitX, hitY, hitW, hitH, s.x, s.y, s.w, s.h)) {
+          s.hp -= dmg;
+          s.hitFlash = 0.14;
+          s.vx = p.facing * 190;
+          spawnParticles(s.x + s.w / 2, s.y + s.h / 2, "#fbbf24", 9, 170);
+          if (s.hp <= 0) {
+            spawnParticles(s.x + s.w / 2, s.y + s.h / 2, "#fb7185", 16, 220);
+          }
+        }
+      }
+
+      if (state.boss && state.boss.hp > 0) {
+        const b = state.boss;
+        if (rectsOverlap(hitX, hitY, hitW, hitH, b.x, b.y, b.w, b.h)) {
+          b.hp -= dmg;
+          b.hitFlash = 0.14;
+          b.vx = p.facing * 90;
+          state.shake = 5;
+          spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.accent, 11, 190);
+          updateBossHUD();
+          if (b.hp <= 0 && !state.bossDefeated) {
+            state.bossDefeated = true;
+            document.getElementById("bossBanner").classList.remove("active");
+            spawnParticles(b.x + b.w / 2, b.y + b.h / 2, "#34d399", 28, 260);
+            state.shake = 10;
+            showToast("¡Jefe derrotado! Preparando pregunta teórica...");
+            setTimeout(() => openQuestionForLevel(state.level), 850);
+          }
+        }
+      }
+
+      updateHUD();
+    }
+
+    function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+      return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+    }
+
+    function damagePlayer(amount) {
+      const p = state.player;
+      if (p.invulnTimer > 0 || state.mode !== "playing") return;
+      state.hp = Math.max(0, state.hp - amount);
+      p.invulnTimer = 0.75;
+      state.shake = 7;
+      spawnParticles(p.x + p.w / 2, p.y + p.h / 2, "#fb7185", 12, 180);
+      updateHUD();
+
+      if (state.hp <= 0) {
+        showToast("¡Tu héroe cayó! Reiniciando el nivel actual...");
+        setTimeout(() => {
+          state.hp = state.maxHp;
+          setupLevel(state.level);
+        }, 900);
+      }
+    }
+
+    function openQuestionForLevel(lvl) {
+      state.mode = "question";
+      const qIdx = lvl - 1;
+      state.currentQuestionIndex = qIdx;
+      state.selectedOptionIds.clear();
+      state.answerConfirmed = false;
+
+      const q = QUESTIONS[qIdx];
+      document.getElementById("qBadge").textContent = `Pregunta Teórica • Nivel ${lvl} • Vale ${q.points} Puntos`;
+      document.getElementById("qTitle").textContent = q.title;
+      document.getElementById("qPrompt").textContent = q.prompt;
+      document.getElementById("qRule").textContent = q.rule;
+
+      const fb = document.getElementById("qFeedback");
+      fb.className = "feedback-box";
+      fb.innerHTML = "";
+
+      document.getElementById("btnSubmitAnswer").style.display = "inline-block";
+      document.getElementById("btnNextStage").style.display = "none";
+
+      renderQuestionOptions(q);
+      document.getElementById("questionModal").classList.add("open");
+    }
+
+    function renderQuestionOptions(q) {
+      const container = document.getElementById("qOptions");
+      container.innerHTML = "";
+
+      q.options.forEach(opt => {
+        const isSelected = state.selectedOptionIds.has(opt.id);
+        const item = document.createElement("div");
+        item.className = "option-item" + (isSelected ? " selected" : "");
+
+        if (state.answerConfirmed) {
+          if (opt.correct) item.classList.add("correct-opt");
+          else if (isSelected && !opt.correct) item.classList.add("wrong-opt");
+        }
+
+        item.innerHTML = `
+          <div class="option-check">${isSelected ? "✓" : ""}</div>
+          <div class="option-label"><strong>${opt.id}.</strong> ${opt.text}</div>
+        `;
+
+        if (!state.answerConfirmed) {
+          item.addEventListener("click", () => {
+            if (state.selectedOptionIds.has(opt.id)) {
+              state.selectedOptionIds.delete(opt.id);
+            } else {
+              state.selectedOptionIds.add(opt.id);
+            }
+            renderQuestionOptions(q);
+          });
+        }
+
+        container.appendChild(item);
+      });
+    }
+
+    function evaluateQuestion() {
+      const q = QUESTIONS[state.currentQuestionIndex];
+      const chosen = Array.from(state.selectedOptionIds);
+      if (chosen.length === 0) {
+        showToast("Selecciona al menos una alternativa antes de confirmar.");
+        return;
+      }
+
+      state.answerConfirmed = true;
+      const correctIds = q.options.filter(o => o.correct).map(o => o.id);
+      const wrongIds = q.options.filter(o => !o.correct).map(o => o.id);
+
+      const hits = chosen.filter(id => correctIds.includes(id)).length;
+      const falsePositives = chosen.filter(id => wrongIds.includes(id)).length;
+
+      // Valoración sobre 5.0 puntos con penalización proporcional por selecciones incorrectas
+      const rawPoints = ((hits - falsePositives) / correctIds.length) * q.points;
+      const earned = Math.max(0, Math.min(q.points, Number(rawPoints.toFixed(2))));
+
+      state.qScores[state.currentQuestionIndex] = earned;
+      state.qDetails[state.currentQuestionIndex] = {
+        chosen,
+        correctIds,
+        earned,
+        maxPoints: q.points
+      };
+      state.score = Number((state.qScores[0] + state.qScores[1]).toFixed(2));
+      updateHUD();
+
+      renderQuestionOptions(q);
+
+      const fb = document.getElementById("qFeedback");
+      fb.classList.add("visible");
+      fb.innerHTML = `
+        <div class="score-pill">Valoración obtenida: ${earned.toFixed(2)} / ${q.points.toFixed(1)} puntos</div>
+        <div><strong>Tu selección:</strong> ${chosen.join(", ")} · <strong>Correctas:</strong> ${correctIds.join(", ")}</div>
+        <div style="margin-top:6px;">${q.explanation}</div>
+      `;
+
+      document.getElementById("btnSubmitAnswer").style.display = "none";
+      const nextBtn = document.getElementById("btnNextStage");
+      nextBtn.style.display = "inline-block";
+      nextBtn.textContent = state.level === 1 ? "Avanzar al Nivel 2" : "Ver Puntuación Final";
+    }
+
+    document.getElementById("btnSubmitAnswer").addEventListener("click", evaluateQuestion);
+
+    document.getElementById("btnNextStage").addEventListener("click", () => {
+      document.getElementById("questionModal").classList.remove("open");
+      if (state.level === 1) {
+        state.mode = "playing";
+        setupLevel(2);
+      } else {
+        openFinalSummary();
+      }
+    });
+
+    function openFinalSummary() {
+      state.mode = "final";
+      const q1 = state.qScores[0];
+      const q2 = state.qScores[1];
+      const total = Number((q1 + q2).toFixed(2));
+
+      document.getElementById("finalQ1").textContent = `${q1.toFixed(2)} / 5.0`;
+      document.getElementById("finalQ2").textContent = `${q2.toFixed(2)} / 5.0`;
+      document.getElementById("finalTotal").textContent = `${total.toFixed(2)} / 10.0`;
+
+      let valoraciónTexto = "";
+      if (total >= 9) valoraciónTexto = "¡Excelente dominio teórico! Comprendes con claridad los conceptos clave de Termometría y Dilatación Lineal.";
+      else if (total >= 7) valoraciónTexto = "¡Buen trabajo! Has alcanzado una valoración sólida; revisa las opciones no seleccionadas para perfeccionar tu dominio.";
+      else valoraciónTexto = "Has completado ambos niveles. Apóyate en el botón 'Fórmulas PDF' y vuelve a intentarlo para mejorar tu valoración.";
+
+      document.getElementById("finalTitle").textContent = total >= 7 ? "¡Misión de Física Superada!" : "¡Combate Concluido!";
+      document.getElementById("finalSubtitle").textContent = valoraciónTexto;
+
+      document.getElementById("finalBreakdown").innerHTML = `
+        <div><strong>Detalle de la evaluación teórica (2 preguntas · 5 puntos cada una):</strong></div>
+        <div style="margin-top:8px;">• <strong>Nivel 1 (Termometría y Calor):</strong> ${q1.toFixed(2)} / 5.0 pts</div>
+        <div style="margin-top:4px;">• <strong>Nivel 2 (Dilatación Lineal):</strong> ${q2.toFixed(2)} / 5.0 pts</div>
+        <div style="margin-top:8px; color: var(--neon-cyan);"><strong>Calificación final acumulada: ${total.toFixed(2)} de 10.0 puntos.</strong></div>
+      `;
+
+      document.getElementById("finalModal").classList.add("open");
+    }
+
+    function resetEntireGame() {
+      document.getElementById("questionModal").classList.remove("open");
+      document.getElementById("finalModal").classList.remove("open");
+      document.getElementById("startModal").classList.remove("open");
+      state.score = 0;
+      state.qScores = [0, 0];
+      state.qDetails = [null, null];
+      state.hp = 100;
+      state.maxHp = 100;
+      state.mode = "playing";
+      setupLevel(1);
+    }
+
+    document.getElementById("btnStartGame").addEventListener("click", resetEntireGame);
+    document.getElementById("btnRestart").addEventListener("click", resetEntireGame);
+    document.getElementById("btnPlayAgain").addEventListener("click", resetEntireGame);
+
+    document.getElementById("btnFórmulas").addEventListener("click", () => {
+      document.getElementById("formulasModal").classList.add("open");
+    });
+    document.getElementById("btnCloseFormulas").addEventListener("click", () => {
+      document.getElementById("formulasModal").classList.remove("open");
+    });
+
+    window.addEventListener("keydown", e => {
+      if (e.code === "ArrowLeft" || e.code === "KeyA") state.keys.left = true;
+      if (e.code === "ArrowRight" || e.code === "KeyD") state.keys.right = true;
+      if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+        if (state.mode === "playing") e.preventDefault();
+        state.keys.jump = true;
+      }
+      if (e.code === "KeyJ" || e.code === "KeyZ") {
+        performPlayerAttack();
+      }
+    });
+
+    window.addEventListener("keyup", e => {
+      if (e.code === "ArrowLeft" || e.code === "KeyA") state.keys.left = false;
+      if (e.code === "ArrowRight" || e.code === "KeyD") state.keys.right = false;
+      if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") state.keys.jump = false;
+    });
+
+    canvas.addEventListener("pointerdown", () => {
+      if (state.mode === "playing") performPlayerAttack();
+    });
+
+    function bindHoldButton(id, prop) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        state.keys[prop] = true;
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach(ev => {
+        btn.addEventListener(ev, () => { state.keys[prop] = false; });
+      });
+    }
+
+    bindHoldButton("touchLeft", "left");
+    bindHoldButton("touchRight", "right");
+    bindHoldButton("touchJump", "jump");
+    document.getElementById("touchAttack").addEventListener("pointerdown", e => {
+      e.preventDefault();
+      performPlayerAttack();
+    });
+
+    function update(dt) {
+      state.time += dt;
+      if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 28);
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 420 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      if (state.mode !== "playing") return;
+
+      const p = state.player;
+      if (p.attackTimer > 0) p.attackTimer = Math.max(0, p.attackTimer - dt);
+      if (p.attackCooldown > 0) p.attackCooldown = Math.max(0, p.attackCooldown - dt);
+      if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+
+      let moveDir = 0;
+      if (state.keys.left) moveDir -= 1;
+      if (state.keys.right) moveDir += 1;
+
+      if (moveDir !== 0) {
+        p.vx = moveDir * p.speed;
+        p.facing = moveDir;
+        p.walkCycle += dt * 12;
+      } else {
+        p.vx *= Math.pow(0.001, dt);
+        if (Math.abs(p.vx) < 5) p.vx = 0;
+      }
+
+      if (state.keys.jump && p.onGround) {
+        p.vy = p.jumpForce;
+        p.onGround = false;
+      }
+
+      p.vy += 1350 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      if (p.y >= state.groundY - p.h) {
+        p.y = state.groundY - p.h;
+        p.vy = 0;
+        p.onGround = true;
+      }
+
+      p.x = Math.max(20, Math.min(state.worldWidth - p.w - 20, p.x));
+
+      const targetCam = Math.max(0, Math.min(state.worldWidth - canvas.width, p.x - canvas.width * 0.34));
+      state.cameraX += (targetCam - state.cameraX) * Math.min(1, dt * 8);
+
+      const aliveSoldiers = state.soldiers.filter(s => s.hp > 0);
+      if (aliveSoldiers.length === 0 && !state.bossSpawned) {
+        spawnBoss();
+      }
+
+      for (const s of state.soldiers) {
+        if (s.hp <= 0) continue;
+        if (s.hitFlash > 0) s.hitFlash = Math.max(0, s.hitFlash - dt);
+        s.attackCooldown = Math.max(0, s.attackCooldown - dt);
+
+        const dx = p.x - s.x;
+        const dist = Math.abs(dx);
+        s.facing = dx >= 0 ? 1 : -1;
+
+        if (s.role === "patrulla") {
+          if (dist < 560 && dist > 44) {
+            s.vx = s.facing * s.speed;
+            s.walkCycle += dt * 9;
+          } else {
+            s.vx *= 0.85;
+          }
+          if (dist < 52 && s.attackCooldown <= 0) {
+            s.attackCooldown = 1.15;
+            damagePlayer(state.level === 1 ? 10 : 14);
+          }
+        } else {
+          if (dist > 340 && dist < 680) {
+            s.vx = s.facing * s.speed * 0.75;
+            s.walkCycle += dt * 8;
+          } else {
+            s.vx *= 0.85;
+          }
+          if (dist < 620 && s.attackCooldown <= 0) {
+            s.attackCooldown = state.level === 1 ? 1.85 : 1.45;
+            const dir = dx >= 0 ? 1 : -1;
+            state.projectiles.push({
+              x: s.x + s.w / 2 + dir * 20,
+              y: s.y + 24,
+              vx: dir * (state.level === 1 ? 290 : 350),
+              vy: 0,
+              r: 6,
+              color: "#fb7185",
+              dmg: state.level === 1 ? 9 : 13,
+              fromBoss: false
+            });
+          }
+        }
+
+        s.x += s.vx * dt;
+      }
+
+      if (state.boss && state.boss.hp > 0) {
+        const b = state.boss;
+        if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
+        b.attackTimer -= dt;
+        b.chargeTimer -= dt;
+
+        const dx = p.x - b.x;
+        const dist = Math.abs(dx);
+        b.facing = dx >= 0 ? 1 : -1;
+
+        if (b.chargeTimer <= 0) {
+          b.chargeTimer = state.level === 1 ? 3.4 : 2.7;
+          b.vx = b.facing * (state.level === 1 ? 370 : 450);
+          spawnParticles(b.x + b.w / 2, b.y + b.h, b.accent, 10, 160);
+        } else if (dist > 68) {
+          b.vx += (b.facing * b.speed - b.vx) * Math.min(1, dt * 5);
+        } else {
+          b.vx *= 0.85;
+        }
+
+        if (b.attackTimer <= 0) {
+          b.attackTimer = state.level === 1 ? 1.55 : 1.15;
+          const dir = dx >= 0 ? 1 : -1;
+          state.projectiles.push({
+            x: b.x + b.w / 2 + dir * 24,
+            y: b.y + 34,
+            vx: dir * (state.level === 1 ? 330 : 400),
+            vy: -35,
+            r: 9,
+            color: b.accent,
+            dmg: state.level === 1 ? 14 : 18,
+            fromBoss: true
+          });
+        }
+
+        b.x += b.vx * dt;
+        b.x = Math.max(state.cameraX + 40, Math.min(state.cameraX + canvas.width - b.w - 40, b.x));
+
+        if (rectsOverlap(p.x, p.y, p.w, p.h, b.x, b.y, b.w, b.h)) {
+          damagePlayer(state.level === 1 ? 13 : 17);
+        }
+      }
+
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const pr = state.projectiles[i];
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+
+        if (rectsOverlap(p.x, p.y, p.w, p.h, pr.x - pr.r, pr.y - pr.r, pr.r * 2, pr.r * 2)) {
+          damagePlayer(pr.dmg);
+          spawnParticles(pr.x, pr.y, pr.color, 8, 140);
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+
+        if (pr.x < state.cameraX - 100 || pr.x > state.cameraX + canvas.width + 100) {
+          state.projectiles.splice(i, 1);
+        }
+      }
+    }
+
+    function draw() {
+      ctx.save();
+      if (state.shake > 0) {
+        ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+      }
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      skyGrad.addColorStop(0, state.level === 1 ? "#09132e" : "#150b2e");
+      skyGrad.addColorStop(0.65, state.level === 1 ? "#112454" : "#251247");
+      skyGrad.addColorStop(1, "#070c1c");
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < 45; i++) {
+        const sx = ((i * 197 + state.time * 8) % (canvas.width + 60)) - 30;
+        const sy = (i * 89) % Math.max(180, state.groundY - 120);
+        ctx.fillStyle = i % 3 === 0 ? "rgba(56,232,255,0.65)" : "rgba(255,255,255,0.45)";
+        ctx.fillRect(sx, sy, 2, 2);
+      }
+
+      for (const b of state.buildings) {
+        const screenX = b.x - state.cameraX * 0.65;
+        if (screenX + b.w < -120 || screenX > canvas.width + 120) continue;
+        const topY = state.groundY - b.h;
+        ctx.fillStyle = b.color;
+        ctx.fillRect(screenX, topY, b.w, b.h);
+        ctx.strokeStyle = b.accent;
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.45;
+        ctx.strokeRect(screenX + 1, topY + 1, b.w - 2, b.h - 2);
+        ctx.globalAlpha = 1;
+
+        for (let wy = topY + 18; wy < state.groundY - 26; wy += 24) {
+          for (let wx = screenX + 14; wx < screenX + b.w - 20; wx += 22) {
+            ctx.fillStyle = ((Math.floor(wx + wy) % 7) === 0) ? b.accent : "rgba(186, 230, 253, 0.16)";
+            ctx.fillRect(wx, wy, 10, 12);
+          }
+        }
+      }
+
+      const roadGrad = ctx.createLinearGradient(0, state.groundY, 0, canvas.height);
+      roadGrad.addColorStop(0, "#192545");
+      roadGrad.addColorStop(1, "#090f20");
+      ctx.fillStyle = roadGrad;
+      ctx.fillRect(0, state.groundY, canvas.width, canvas.height - state.groundY);
+
+      ctx.fillStyle = "#38e8ff";
+      ctx.fillRect(0, state.groundY, canvas.width, 3);
+
+      for (let gx = -(state.cameraX % 80); gx < canvas.width; gx += 80) {
+        ctx.fillStyle = "rgba(56, 232, 255, 0.14)";
+        ctx.fillRect(gx, state.groundY + 16, 44, 5);
+      }
+
+      for (const s of state.soldiers) {
+        if (s.hp <= 0) continue;
+        drawRobloxCharacter(s.x - state.cameraX, s.y, s.w, s.h, {
+          torso: s.hitFlash > 0 ? "#ffffff" : (s.role === "tirador" ? "#e11d48" : "#475569"),
+          pants: "#1e293b",
+          head: "#fde68a",
+          accent: s.role === "tirador" ? "#fbbf24" : "#38e8ff",
+          facing: s.facing,
+          walkCycle: s.walkCycle,
+          isBoss: false
+        });
+        drawMiniHpBar(s.x - state.cameraX, s.y - 12, s.w, s.hp, s.maxHp, "#fb7185");
+      }
+
+      if (state.boss && state.boss.hp > 0) {
+        const b = state.boss;
+        drawRobloxCharacter(b.x - state.cameraX, b.y, b.w, b.h, {
+          torso: b.hitFlash > 0 ? "#ffffff" : b.color,
+          pants: "#18181b",
+          head: "#fef08a",
+          accent: b.accent,
+          facing: b.facing,
+          walkCycle: state.time * 10,
+          isBoss: true
+        });
+      }
+
+      const p = state.player;
+      if (!(p.invulnTimer > 0 && Math.floor(state.time * 20) % 2 === 0)) {
+        drawRobloxCharacter(p.x - state.cameraX, p.y, p.w, p.h, {
+          torso: "#2563eb",
+          pants: "#0f172a",
+          head: "#fde68a",
+          accent: "#38e8ff",
+          facing: p.facing,
+          walkCycle: p.walkCycle,
+          isBoss: false,
+          hasSword: true,
+          attacking: p.attackTimer > 0
+        });
+      }
+
+      for (const pr of state.projectiles) {
+        ctx.beginPath();
+        ctx.arc(pr.x - state.cameraX, pr.y, pr.r, 0, Math.PI * 2);
+        ctx.fillStyle = pr.color;
+        ctx.fill();
+      }
+
+      for (const pt of state.particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - state.cameraX, pt.y, pt.size, pt.size);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    function drawRobloxCharacter(x, y, w, h, cfg) {
+      const legSwing = Math.sin(cfg.walkCycle) * 7;
+      const headH = Math.round(h * 0.3);
+      const torsoH = Math.round(h * 0.36);
+      const legH = h - headH - torsoH;
+
+      ctx.fillStyle = cfg.pants;
+      ctx.fillRect(x + 4, y + headH + torsoH, w * 0.34, legH + legSwing * 0.4);
+      ctx.fillRect(x + w * 0.56, y + headH + torsoH, w * 0.34, legH - legSwing * 0.4);
+
+      ctx.fillStyle = cfg.torso;
+      ctx.fillRect(x + 3, y + headH, w - 6, torsoH);
+      ctx.fillStyle = cfg.accent;
+      ctx.fillRect(x + 3, y + headH + torsoH - 5, w - 6, 4);
+
+      ctx.fillStyle = cfg.head;
+      ctx.fillRect(x + 5, y, w - 10, headH);
+
+      ctx.fillStyle = "#0f172a";
+      const eyeOffset = cfg.facing === 1 ? 4 : -4;
+      ctx.fillRect(x + w * 0.33 + eyeOffset, y + headH * 0.42, 3.5, 5);
+      ctx.fillRect(x + w * 0.58 + eyeOffset, y + headH * 0.42, 3.5, 5);
+
+      if (cfg.hasSword) {
+        const sx = cfg.facing === 1 ? x + w - 2 : x - 26;
+        const sy = y + headH + (cfg.attacking ? -6 : 6);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(sx, sy, 28, 6);
+        ctx.fillStyle = cfg.accent;
+        ctx.fillRect(cfg.facing === 1 ? sx : sx + 22, sy - 4, 5, 14);
+      }
+    }
+
+    function drawMiniHpBar(x, y, w, hp, maxHp, color) {
+      const pct = Math.max(0, hp / maxHp);
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(x, y, w, 5);
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w * pct, 5);
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    setupLevel(1);
+    state.mode = "menu";
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

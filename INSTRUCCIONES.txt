@@ -1,0 +1,9 @@
+# Ciudad Neón: Laboratorio de Física (Archivo HTML)
+
+Este paquete contiene el juego interactivo **Ciudad Neón: Laboratorio de Física** (`ciudad_neon_combate_fisica.html`) en un único archivo listo para abrir en cualquier navegador web:
+
+- **Dos niveles de combate urbano tipo Roblox** contra soldados patrulla y tiradores.
+- **Soldado Jefe al final de cada nivel**:
+  - **Nivel 1:** Comandante Térmico.
+  - **Nivel 2:** Supremo Dilatador (mayor resistencia y velocidad).
+- **Dos preguntas teóricas de selección múltiple** (5 puntos cada una = 10 puntos en total) basadas en el documento de Física de 3.º de Bachillerato (*Termometría y Dilatación Lineal*), con selección y deselección libre de opciones antes de confirmar.
